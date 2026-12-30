@@ -1,0 +1,167 @@
+# Example: the whole of Pneumatube as containers, with the runners on a network that has no route out.
+#
+# The dispatcher serves the search, describe and execute tools over HTTP. The runners execute
+# model-written scripts, so they get no route out, no upstream credentials and no privileges: one
+# runner per script engine, `runner` for TypeScript and JavaScript (Deno) and `runner-python`
+# for Python (Monty). Only the dispatcher sits on a network that reaches the outside, and its one
+# published port is bound to 127.0.0.1.
+#
+# From the repository root, follow the README quick start to create deploy/compose/.env.
+# Compose reads the saved values from .env when you start or stop the stack.
+#
+# To use a real upstream, leave the demo profile off and edit pneumatube.yaml: set upstream.url
+# and its headers, then remove `demo-net` from the dispatcher's network list. Headers name the variable or file
+# that holds each value, so no credential is written in a file you commit.
+#
+# Every name below is a placeholder; change it for your deployment. The variables are:
+#   PNEUMATUBE_SERVER_TOKEN  required: the bearer token clients send
+#   PNEUMATUBE_RUNNER_SECRET required: an independent value shared by the dispatcher and runners
+#   PNEUMATUBE_PORT          the loopback port the dispatcher is published on (default 18787)
+#   PNEUMATUBE_TAG           the image tag (default dev); `make docker` builds the same names
+
+name: pneumatube-example
+
+services:
+  dispatcher:
+    image: pneumatube-dispatcher:${PNEUMATUBE_TAG:-dev}
+    build:
+      context: ../..
+      target: dispatcher
+    read_only: true
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=65532,gid=65532,mode=0700
+    environment:
+      # To use a file, remove this required token entry and mount a Compose secret. Replace
+      # server.token.env with server.token.file pointing to /run/secrets/pneumatube_token.
+      PNEUMATUBE_SERVER_TOKEN: ${PNEUMATUBE_SERVER_TOKEN:?set PNEUMATUBE_SERVER_TOKEN to the bearer token clients will send}
+      PNEUMATUBE_RUNNER_SECRET: ${PNEUMATUBE_RUNNER_SECRET:?set PNEUMATUBE_RUNNER_SECRET to an independent random runner secret}
+    volumes:
+      - ./pneumatube.yaml:/etc/pneumatube/pneumatube.yaml:ro
+      - ./hello.ts:/scripts/hello.ts:ro
+      - ./hello.py:/scripts/hello.py:ro
+    command: ["serve", "--config", "/etc/pneumatube/pneumatube.yaml"]
+    ports:
+      # Loopback only. Put a TLS-terminating proxy in front of it before exposing it further.
+      - "127.0.0.1:${PNEUMATUBE_PORT:-18787}:8787"
+    # `check` connects to the upstream, reaches both runners and exits non-zero when one is down.
+    # `serve` itself starts without a runner and answers "unavailable" until it is back.
+    # It lists the upstream's tools each time it runs, so lengthen the interval for a real upstream.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/pneumatube", "check", "--config", "/etc/pneumatube/pneumatube.yaml"]
+      interval: 30s
+      timeout: 20s
+      start_period: 30s
+      start_interval: 2s # checked every 2 seconds while starting, so `up --wait` returns promptly
+      retries: 3
+    networks:
+      - edge-net
+      - runner-net
+      - demo-net
+    depends_on:
+      runner:
+        condition: service_healthy
+      runner-python:
+        condition: service_healthy
+      fake-upstream:
+        condition: service_started
+        required: false # absent unless the demo profile is on
+    restart: unless-stopped
+
+  runner:
+    image: pneumatube-runner:${PNEUMATUBE_TAG:-dev}
+    build:
+      context: ../..
+      target: runner
+    # For gVisor, install runsc, register it with Docker, and uncomment:
+    # runtime: runsc
+    init: true # reaps any process a script leaves behind
+    read_only: true # the runner writes only to the tmpfs below
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Each concurrent script can use a 256 MiB V8 heap plus about 100 MiB of its own; the default
+    # is 4 at once. Raise the limit with --max-concurrent, or lower --max-concurrent to fit.
+    mem_limit: 1536m
+    memswap_limit: 1536m # equal to mem_limit: no swap
+    pids_limit: 128
+    cpus: 2.0
+    tmpfs:
+      # The supervisor's private directory and Deno's cache live here.
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=65532,gid=65532,mode=0700
+    environment:
+      PNEUMATUBE_RUNNER_SECRET: ${PNEUMATUBE_RUNNER_SECRET:?set PNEUMATUBE_RUNNER_SECRET to an independent random runner secret}
+    command: ["runner", "--listen", ":7600", "--engines", "deno", "--max-concurrent", "4"]
+    networks:
+      - runner-net
+    restart: unless-stopped
+
+  runner-python:
+    image: pneumatube-runner-python:${PNEUMATUBE_TAG:-dev}
+    build:
+      context: ../..
+      target: runner-python
+    # For gVisor, install runsc, register it with Docker, and uncomment:
+    # runtime: runsc
+    init: true # reaps the Monty worker process and anything else a script leaves behind
+    read_only: true # the runner writes only to the tmpfs below
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Each concurrent script runs in its own Monty worker process, limited to the heap size the
+    # request allows (256 MiB by default); the default is 4 at once.
+    mem_limit: 1536m
+    memswap_limit: 1536m # equal to mem_limit: no swap
+    pids_limit: 128
+    cpus: 2.0
+    tmpfs:
+      # The supervisor's private directory lives here.
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=65532,gid=65532,mode=0700
+    environment:
+      PNEUMATUBE_RUNNER_SECRET: ${PNEUMATUBE_RUNNER_SECRET:?set PNEUMATUBE_RUNNER_SECRET to an independent random runner secret}
+    command: ["runner", "--listen", ":7600", "--engines", "python", "--max-concurrent", "4"]
+    networks:
+      - runner-net
+    restart: unless-stopped
+
+  # A fake MCP server with invented data, so the example works without a real tool server. It
+  # shares an internal network with the dispatcher and has no route out either.
+  fake-upstream:
+    image: pneumatube-fake-upstream:${PNEUMATUBE_TAG:-dev}
+    build:
+      context: ../..
+      target: fake-upstream
+    profiles:
+      - demo
+    read_only: true
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    networks:
+      - demo-net
+    restart: unless-stopped
+
+networks:
+  # These internal networks provide no external route.
+  runner-net:
+    internal: true
+  demo-net:
+    internal: true
+  # The dispatcher also joins edge-net for its external route and published port.
+  edge-net: {}

@@ -1,0 +1,12 @@
+# The restricted Pod Security level refuses any pod that runs as root, may escalate privileges,
+# keeps a capability or lacks the default seccomp profile, so the cluster enforces the settings
+# the Deployments below ask for.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pneumatube
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/part-of: pneumatube
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

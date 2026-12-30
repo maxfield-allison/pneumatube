@@ -1,0 +1,22 @@
+# The dispatcher's configuration for docker-compose.yml. It holds no secret: the inbound token
+# comes from an environment variable and an upstream header would name its own variable or file.
+upstream:
+  name: demo
+  # The bundled fake upstream of the `demo` profile. For a real tool server, put its streamable
+  # HTTP endpoint here, add headers (each names the variable or file that holds its value, for
+  # example `Authorization: {env: UPSTREAM_TOKEN, prefix: "Bearer "}`), and delete demo-net.
+  url: http://fake-upstream:8099/mcp
+
+# Each script engine runs in its own container, reached by its service name on the internal network.
+runners:
+  deno: runner:7600
+  deno_secret: {env: PNEUMATUBE_RUNNER_SECRET}
+  python: runner-python:7600
+  python_secret: {env: PNEUMATUBE_RUNNER_SECRET}
+
+default_language: typescript
+
+server:
+  listen: 0.0.0.0:8787 # inside the container; compose publishes it on 127.0.0.1 only
+  token:
+    env: PNEUMATUBE_SERVER_TOKEN

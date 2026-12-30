@@ -1,0 +1,56 @@
+# A task suite for `pneumatube bench` that runs against the bundled fake MCP server (`make fake`).
+# Its data is invented: three items (1 and 3 open, owned by Ann; 2 closed, owned by Bo).
+#
+#   printf 'upstream:\n  name: demo\n  url: http://127.0.0.1:8099/mcp\n' > demo.yaml
+#   pneumatube bench --config demo.yaml --endpoint http://127.0.0.1:8080/v1 --model my-model \
+#     --tasks examples/bench/fake-tasks.yaml --out results.json
+tasks:
+  - id: open-item-owners
+    prompt: "List the open items and tell me the name of the person who owns each one."
+    tools: [list_items, get_user]
+    expect:
+      contains: [Fix login redirect, Update the guide, Ann]
+      not_contains: [CSV export]
+
+  - id: closed-item-owner
+    prompt: "Who owns the closed item, and what is its title?"
+    tools: [list_items, get_user]
+    expect:
+      contains: [Add CSV export]
+      regex: '\bBo\b'
+
+  - id: count-open
+    prompt: "How many items are open? Answer with the number."
+    tools: [list_items]
+    expect:
+      regex: '\b2\b'
+
+  - id: owner-of-item-one
+    prompt: "Who owns the item titled 'Fix login redirect'?"
+    tools: [list_items, get_user]
+    expect:
+      contains: [Ann]
+      not_contains: [Bo is]
+
+  - id: echo-text
+    prompt: "Use the echo tool with the text 'pneumatube' and tell me exactly what it returned."
+    tools: [echo]
+    expect:
+      contains: ["echo: pneumatube"]
+
+  - id: missing-user
+    prompt: "Look up the user with id 99 and tell me what the system answered."
+    tools: [get_user]
+    max_rounds: 8
+    expect:
+      contains_any: ["not found", "no such user", "does not exist"]
+
+  # Scores each item on its own: the report says how many of the three owners were right.
+  - id: owner-per-item
+    prompt: "For every item, give its id and the name of its owner, one line per item in the form id=owner."
+    tools: [list_items, get_user]
+    expect:
+      items:
+        "1": Ann
+        "2": Bo
+        "3": Ann

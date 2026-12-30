@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pneumatube connects Model Context Protocol (MCP) clients and servers. Tool replies stay with the script. The model gets its result, logs, call summaries and any error.">
+  <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+  <title>Pneumatube: one script over many MCP tools</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./product.css">
+  <script src="./results-data.js" defer></script>
+  <script src="./product.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <nav class="wrap nav" aria-label="Main">
+      <a class="brand" href="#main"><svg class="mark" viewBox="0 0 32 20" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="17" rx="8.5"/><rect class="mark-carrier" x="14" y="5.5" width="12" height="9" rx="4.5"/></svg>Pneumatube</a>
+      <div class="nav-links"><a href="#results">Results</a><a href="#script">How it works</a><a href="#quick-start">Quick start</a><a href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/README.md">Docs</a></div>
+      <a class="pill" href="https://github.com/maxfield-allison/pneumatube">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="title">
+      <h1 id="title">Many tools. One script.<br><span>One answer.</span></h1>
+      <p class="lead">Pneumatube sits between your AI client and the Model Context Protocol (MCP) servers you already use. Your model writes one short script. Tool replies stay with it, and the model reads the result, logs and any error.</p>
+      <div class="actions"><a class="pill primary" href="#quick-start">Start the demo</a><a class="pill" href="#results">See the results</a></div>
+    </section>
+
+    <section class="wrap" aria-label="Example with all tool definitions and replies in context for direct calls">
+      <div class="window" id="film">
+        <div class="lanes">
+          <div class="lane">
+            <h2>Calling tools directly</h2>
+            <svg viewBox="0 0 400 302" role="img" aria-labelledby="direct-title" aria-describedby="direct-desc">
+              <title id="direct-title">Calling tools directly</title>
+              <desc id="direct-desc">In this example, the model receives the full tool list and all eight replies. The replies land on top of the tool definitions.</desc>
+              <text x="33" y="12">Your tools</text>
+              <rect class="tube" x="35" y="44" width="22" height="74"/>
+              <rect class="tube" x="79" y="44" width="22" height="74"/>
+              <rect class="tube" x="123" y="44" width="22" height="74"/>
+              <rect class="tube" x="167" y="44" width="22" height="74"/>
+              <rect class="tube" x="211" y="44" width="22" height="74"/>
+              <rect class="tube" x="255" y="44" width="22" height="74"/>
+              <rect class="tube" x="299" y="44" width="22" height="74"/>
+              <rect class="tube" x="343" y="44" width="22" height="74"/>
+              <rect class="socket" x="34" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="78" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="122" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="166" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="210" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="254" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="298" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="342" y="20" width="24" height="24" rx="6"/>
+              <g class="carrier reply" transform="translate(46 62)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(90 98)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(134 74)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(178 102)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(222 66)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(266 90)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(310 60)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(354 100)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <rect class="vessel" x="16" y="118" width="368" height="182" rx="12"/>
+              <g class="strip base"><rect x="22" y="260" width="356" height="34" rx="4"/><text x="200" y="282">Full tool list</text></g>
+              <g class="strip"><rect x="22" y="243" width="356" height="15" rx="4"/><path d="M34 250.5h210"/></g>
+              <g class="strip"><rect x="22" y="226" width="356" height="15" rx="4"/><path d="M34 233.5h150"/></g>
+              <g class="strip"><rect x="22" y="209" width="356" height="15" rx="4"/><path d="M34 216.5h260"/></g>
+              <g class="strip"><rect x="22" y="192" width="356" height="15" rx="4"/><path d="M34 199.5h180"/></g>
+              <g class="strip"><rect x="22" y="175" width="356" height="15" rx="4"/><path d="M34 182.5h240"/></g>
+              <g class="strip"><rect x="22" y="158" width="356" height="15" rx="4"/><path d="M34 165.5h130"/></g>
+              <g class="strip"><rect x="22" y="141" width="356" height="15" rx="4"/><path d="M34 148.5h220"/></g>
+              <g class="strip"><rect x="22" y="124" width="356" height="15" rx="4"/><path d="M34 131.5h190"/></g>
+              <g class="tag"><rect x="132" y="173" width="136" height="30" rx="15"/><text x="200" y="193">Every full reply</text></g>
+            </svg>
+            <p class="reads">What the model reads</p>
+          </div>
+          <div class="lane">
+            <h2>Through Pneumatube</h2>
+            <svg viewBox="0 0 400 302" role="img" aria-labelledby="script-title" aria-describedby="script-desc">
+              <title id="script-title">Through Pneumatube</title>
+              <desc id="script-desc">The same eight tools send their replies to a script running in Pneumatube. The replies stay with the script. The single tube carries what the script returns, its logs, call summaries and any error to the model.</desc>
+              <text x="33" y="12">Your tools</text>
+              <rect class="tube" x="35" y="44" width="22" height="16"/>
+              <rect class="tube" x="79" y="44" width="22" height="16"/>
+              <rect class="tube" x="123" y="44" width="22" height="16"/>
+              <rect class="tube" x="167" y="44" width="22" height="16"/>
+              <rect class="tube" x="211" y="44" width="22" height="16"/>
+              <rect class="tube" x="255" y="44" width="22" height="16"/>
+              <rect class="tube" x="299" y="44" width="22" height="16"/>
+              <rect class="tube" x="343" y="44" width="22" height="16"/>
+              <rect class="socket" x="34" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="78" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="122" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="166" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="210" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="254" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="298" y="20" width="24" height="24" rx="6"/>
+              <rect class="socket" x="342" y="20" width="24" height="24" rx="6"/>
+              <g class="carrier reply" transform="translate(46 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(90 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(134 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(178 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(222 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(266 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(310 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier reply" transform="translate(354 56)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <rect class="tube live" x="189" y="100" width="22" height="18"/>
+              <g class="carrier script-up" transform="translate(200 109)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="carrier answer-down" transform="translate(200 109)"><rect x="-8" y="-12" width="16" height="24" rx="6"/><path d="M-8 -5h16M-8 5h16"/></g>
+              <g class="station"><rect x="16" y="60" width="368" height="40" rx="10"/><text x="200" y="85.5">Pneumatube runs the script</text></g>
+              <rect class="vessel" x="16" y="118" width="368" height="182" rx="12"/>
+              <text class="room" x="200" y="180">Room left</text>
+              <g class="strip found"><rect x="22" y="272" width="356" height="22" rx="4"/><text x="34" y="288">Functions it looked up</text></g>
+              <g class="strip script"><rect x="22.75" y="248.25" width="354.5" height="21" rx="4"/><text x="34" y="263.5">Its script</text></g>
+              <g class="strip answer"><rect x="22" y="223.5" width="356" height="22" rx="4"/><text x="34" y="239.5">Result and run details</text></g>
+            </svg>
+            <p class="reads">What the model reads</p>
+          </div>
+        </div>
+        <div class="film-bar">
+          <p id="film-caption">Here, direct calls put each full reply in context. With Pneumatube, the model gets the script's result, logs, call summaries and any error.</p>
+          <button class="small-button" id="film-control" type="button" aria-label="Play the illustration" hidden>Play</button>
+        </div>
+      </div>
+      <p class="fine">An illustration, not to scale and not a speed comparison. It shows a client that puts every tool definition and reply in context. The measurements are next.</p>
+    </section>
+
+    <section class="wrap section" id="results" aria-labelledby="results-title">
+      <h2 id="results-title">Two larger local models finished sooner with 370 tools</h2>
+      <p class="intro">All measurements used a pre-release build of Pneumatube v1. Each question ran once per setup. Pneumatube changed how it handles concurrent calls and failures before 1.0.0. The effect on these results is unknown.</p>
+      <p class="intro">With 370 tools and Pneumatube, Gemma used 93% fewer input tokens and Muse Glimmer used 91% fewer. Both finished sooner. Codex and the 9B model took longer. With 30 tools, direct calls used fewer input tokens and took less time for the three local models and Codex.</p>
+      <p class="intro">In Antigravity CLI, Pneumatube took longer at both tool counts with all four selections. The Helium High times at 30 tools both round to 23 seconds. Pneumatube generated more output tokens in all seven comparisons with complete counts. At both counts it used fewer input tokens with Gemini 4 Neon High and more with Helium High and Hydrogen High. It also used more with Carbon High at 30 tools. At 370 tools with Carbon High, the CLI omitted token counts for one Pneumatube question.</p>
+      <p class="intro">In Claude Code with native tool search off, Pneumatube took longer at both tool counts for all three models. For each model, the client estimated higher costs at 30 tools and lower costs at 370. At 370 tools, Opus went from 30 to 29 right. The comparison applies to that configuration. Actual charges were unmeasured.</p>
+      <div id="results-view" hidden>
+        <div class="choices" id="model-choices" role="group" aria-label="Model tested"></div>
+        <p class="setup" id="result-setup" aria-live="polite"></p>
+        <div class="panels" id="result-panels"></div>
+      </div>
+      <noscript><p class="intro">The charts need JavaScript. The same numbers are in the table of <a href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/results.md">measured results</a>.</p></noscript>
+      <p class="fine">Tokens and seconds are averages per question, and times are rounded to the nearest second. The questions were about made-up test records on a fake MCP server. With one run per question, the test cannot tell a small difference in scores from chance. Bars share one scale across the two panels.</p>
+      <div class="actions"><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/results.md">Read the full results</a><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/benchmarking.md">Measure your own model</a></div>
+    </section>
+
+    <section class="wrap section" id="when" aria-labelledby="when-title">
+      <h2 id="when-title">When to use it, and when to skip it</h2>
+      <div class="two">
+        <div class="panel">
+          <h3>Use Pneumatube when</h3>
+          <ul>
+            <li>an answer takes a chain of calls, or joins several results</li>
+            <li>you need a few fields out of large replies</li>
+            <li>many tools are connected and the model has little room to spare</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Call the tool directly when</h3>
+          <ul>
+            <li>only a few tools are connected</li>
+            <li>one small lookup answers the question</li>
+            <li>you want to approve each call before it runs</li>
+          </ul>
+        </div>
+      </div>
+      <p class="fine">The 9B model got about half the questions right at best either way. Try a small model on your own questions first.</p>
+    </section>
+
+    <section class="wrap section" id="script" aria-labelledby="script-heading">
+      <h2 id="script-heading">What the model writes, and what it gets back</h2>
+      <p class="intro">This script lists the open items, looks up each owner and returns the two fields that were asked for.</p>
+      <div class="window example">
+        <div class="window-top">
+          <h3>Who owns each open item?</h3>
+          <div class="choices tight" id="language" role="group" aria-label="Script language" hidden>
+            <button type="button" aria-pressed="true" data-language="typescript">TypeScript</button>
+            <button type="button" aria-pressed="false" data-language="python">Python</button>
+          </div>
+        </div>
+        <div class="example-grid">
+          <div class="cell">
+            <h4>The script</h4>
+            <noscript><p class="code-name">TypeScript</p></noscript>
+            <pre id="code-typescript"><code>const { items } = await list_items({ status: "open" });
+const owners = await Promise.all(
+  items.map((item) =&gt; get_user({ id: item.owner_id })),
+);
+return items.map((item, i) =&gt; ({
+  title: item.title,
+  owner: owners[i].name,
+}));</code></pre>
+            <noscript><p class="code-name">Python</p></noscript>
+            <pre id="code-python"><code>found = await list_items(status="open")
+answer = []
+for item in found["items"]:
+    owner = await get_user(id=item["owner_id"])
+    answer.append({
+        "title": item["title"],
+        "owner": owner["name"],
+    })
+answer</code></pre>
+          </div>
+          <div class="side">
+            <div class="cell back">
+              <h4>Script result</h4>
+              <pre><code>[
+  {"title": "Fix login redirect", "owner": "Ann"},
+  {"title": "Update the guide", "owner": "Ann"}
+]</code></pre>
+            </div>
+            <div class="cell stays">
+              <h4>Stays with the script</h4>
+              <pre><code>{"items": [
+  {"id": 1, "owner_id": 7, "status": "open",
+   "title": "Fix login redirect"},
+  {"id": 3, "owner_id": 7, "status": "open",
+   "title": "Update the guide"}
+], "total": 2}
+{"id": 7, "name": "Ann"}
+{"id": 7, "name": "Ann"}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="fine">Both versions ran against the sample data in the demo. A reply also carries the script's logs, a summary of its calls and any error.</p>
+      <div class="steps">
+        <div><h3>Search</h3><p>The model looks for functions that fit the task and sees their signatures.</p></div>
+        <div><h3>Describe</h3><p>It asks for the arguments and return shape of the ones it will use.</p></div>
+        <div><h3>Execute</h3><p>It sends the script for Pneumatube to run.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-label="Saved scripts and containment">
+      <div class="two uneven">
+        <div class="panel" id="saved-scripts">
+          <h2 class="panel-title">Save the scripts you repeat</h2>
+          <p>Review a script once, keep it in Git, and let the model run it by name. Each saved script lists the read functions it may call and carries a hash of its source.</p>
+          <pre><code>{
+  "script": "script_proxmox_inventory",
+  "arguments": {"include_offline": true}
+}</code></pre>
+          <a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/script-library.md">Set up saved scripts</a>
+        </div>
+        <div class="panel" id="containment">
+          <h2 class="panel-title">How scripts are contained</h2>
+          <div class="contain" role="img" aria-label="The model talks to the dispatcher, which holds your credentials and checks every call. The runner runs the script, and the script reaches your tools through the dispatcher.">
+            <div class="box"><b>Model</b></div>
+            <i></i>
+            <div class="box key"><b>Dispatcher</b><span>holds credentials, checks every call</span></div>
+            <svg class="branch-wide" viewBox="0 0 20 100" preserveAspectRatio="none"><path d="M0 50H10M10 25V75M10 25H20M10 75H20"/></svg>
+            <svg class="branch-narrow" viewBox="0 0 100 16" preserveAspectRatio="none"><path d="M50 0V8M25 16V8H75V16"/></svg>
+            <div class="stack"><div class="box"><b>Runner</b><span>runs the script</span></div><div class="box"><b>Your tools</b></div></div>
+          </div>
+          <p>Every call a script makes goes through your policy and limits. By default a profile shows only tools their server marks as read-only, and skips tools also marked destructive. Pneumatube trusts those marks and cannot verify them. Give it read-only credentials for your tool servers.</p>
+          <p>Keeping replies with the script saves context. It is not a privacy barrier because the script's logs, errors and return value can carry tool data.</p>
+          <p>TypeScript and JavaScript run in Deno. Python runs in Monty, which supports a subset of the language.</p>
+          <p><strong>Know the limit.</strong> The default runner is a process under your own user account, so a flaw in the engine could reach your files and network. For scripts you do not trust, use separate runner containers, as the demo does.</p>
+          <a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/threat-model.md">Read the threat model</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="quick-start" aria-labelledby="quick-title">
+      <h2 id="quick-title">Start the demo</h2>
+      <p class="intro">It runs on your machine with a fake tool server and sample data. You need Bash, Git, <a href="https://docs.docker.com/compose/install/">Docker Engine 25.0 or newer and Compose 2.24.1 or newer</a>, <a href="https://go.dev/dl/">Go 1.26 or newer</a>, and OpenSSL.</p>
+      <ol class="commands">
+        <li>
+          <div class="command-head"><h3 id="cmd-1">Get the code</h3><button class="small-button" type="button" data-copy="command-1" aria-describedby="cmd-1" hidden>Copy</button></div>
+          <p>Clone the repository and go into it.</p>
+          <pre><code id="command-1">git clone https://github.com/maxfield-allison/pneumatube.git &amp;&amp; cd pneumatube</code></pre>
+        </li>
+        <li>
+          <div class="command-head"><h3 id="cmd-2">Build and start it</h3><button class="small-button" type="button" data-copy="command-2" aria-describedby="cmd-2" hidden>Copy</button></div>
+          <p>Create a private token file if it is missing, then build and start the containers. If the start command stops after creating <code>deploy/compose/.env</code>, run it again from the repository root. Keep the file if the demo has already started. If the first attempt left an incomplete file and the demo never started, fix the write error, delete the incomplete file and run the start command again.</p>
+          <pre><code id="command-2">(set -eC; umask 077; \
+  if [ ! -e deploy/compose/.env ] &amp;&amp; [ ! -L deploy/compose/.env ]; then \
+    token=$(openssl rand -hex 32) &amp;&amp; \
+    runner_secret=$(openssl rand -hex 32) &amp;&amp; \
+    printf 'PNEUMATUBE_SERVER_TOKEN=%s\nPNEUMATUBE_RUNNER_SECRET=%s\n' "$token" "$runner_secret" &gt; deploy/compose/.env; \
+  fi) &amp;&amp; \
+  docker compose -f deploy/compose/docker-compose.yml --profile demo up --build --detach --wait</code></pre>
+        </li>
+        <li>
+          <div class="command-head"><h3 id="cmd-3">Run a script</h3><button class="small-button" type="button" data-copy="command-3" aria-describedby="cmd-3" hidden>Copy</button></div>
+          <p>Send a ready-made script without a model. It counts the open items and the reply includes <code>"result":2</code>.</p>
+          <pre><code id="command-3">(set -a; . ./deploy/compose/.env &amp;&amp; go run ./cmd/mcpcall -url http://127.0.0.1:18787/mcp -token-env PNEUMATUBE_SERVER_TOKEN \
+  execute '{"code":"const r = await list_items({status: \"open\"}); return r.items.length;"}')</code></pre>
+        </li>
+        <li>
+          <div class="command-head"><h3 id="cmd-4">Stop the demo</h3><button class="small-button" type="button" data-copy="command-4" aria-describedby="cmd-4" hidden>Copy</button></div>
+          <p>Run this from the repository root when you are done.</p>
+          <pre><code id="command-4">docker compose -f deploy/compose/docker-compose.yml --profile demo down</code></pre>
+        </li>
+      </ol>
+      <div class="actions"><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/serving.md#connect-an-mcp-client">Connect an MCP client</a><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/containers.md#connect-your-own-mcp-server">Connect your own tools</a><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/serving.md#run-without-containers">Run it without Docker</a><a class="pill" href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/stability.md">See what is stable</a></div>
+      <p class="sr" id="copy-status" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Pneumatube is under the <a href="https://github.com/maxfield-allison/pneumatube/blob/main/LICENSE">Apache License 2.0</a>.</span>
+      <nav aria-label="Footer"><a href="https://github.com/maxfield-allison/pneumatube/blob/main/docs/README.md">Docs</a><a href="https://github.com/maxfield-allison/pneumatube">GitHub</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

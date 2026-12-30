@@ -1,0 +1,6 @@
+{
+  "reads": {
+    "get_guest": {"id": "test-vm-17", "revision": 42, "changed": true}
+  },
+  "writes": ["create_snapshot", "record_snapshot"]
+}

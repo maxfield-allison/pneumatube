@@ -1,0 +1,17 @@
+name: Bug report
+description: Report unexpected Pneumatube behavior
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Pneumatube version
+      description: Include the version from `pneumatube version`.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: Include the expected result, the client and runner, and the smallest example that reproduces it. Use fixture data or redacted logs. Do not attach credentials or private recordings.
+    validations:
+      required: true

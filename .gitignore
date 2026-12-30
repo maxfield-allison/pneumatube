@@ -1,0 +1,8 @@
+/pneumatube
+/dist/
+/.tools/
+coverage.out
+*.test
+.env
+/pneumatube-secret.yaml
+__pycache__/

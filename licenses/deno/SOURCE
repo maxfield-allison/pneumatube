@@ -1,0 +1,26 @@
+Deno v2.9.8
+
+The Linux runner ships the unmodified Deno release binary. Deno's source
+archive for this release, with the Cargo.lock that identifies its crates:
+https://github.com/denoland/deno/archive/refs/tags/v2.9.8.tar.gz
+
+The following archives provide the exact crates containing files covered
+by the Mozilla Public License 2.0:
+
+cssparser 0.36.0
+https://crates.io/api/v1/crates/cssparser/0.36.0/download
+
+cssparser-macros 0.6.1
+https://crates.io/api/v1/crates/cssparser-macros/0.6.1/download
+
+cooked-waker 5.0.0
+https://crates.io/api/v1/crates/cooked-waker/5.0.0/download
+
+dtoa-short 0.3.5
+https://crates.io/api/v1/crates/dtoa-short/0.3.5/download
+
+smartstring 1.0.1 (declared MPL-2.0+ by the crate)
+https://crates.io/api/v1/crates/smartstring/1.0.1/download
+
+The MPL 2.0 text is in THIRD_PARTY.
+https://www.mozilla.org/MPL/2.0/

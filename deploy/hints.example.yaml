@@ -1,0 +1,36 @@
+# Return-shape hints, named by `hints_file:` in the configuration. They tell a model what a tool
+# returns when the tool declares no output schema, so that it does not have to guess. The keys here
+# fit the bundled fake upstream, so `pneumatube check` against the demo profile reports no warning.
+#
+# Each key is a function name as `search` prints it, or a glob over names ("*", "?", "[a-c]").
+# An exact name beats a glob, and a glob with more literal characters beats a shorter one.
+#
+# Fields (all text is one line):
+#   returns  the shape of the value, at most 160 characters. Required.
+#   kind     text, json or object. "text" makes the TypeScript return type string.
+#   example  a short example of the value, at most 160 characters.
+#   note     a warning or tip, at most 200 characters.
+#
+# An output schema from the upstream always decides the type; a hint then adds only its example and
+# note. A key that matches no function is only a warning in `pneumatube check`.
+functions:
+  get_user:
+    returns: "{ id: number, name: string }"
+    kind: json
+    example: '{"id": 7, "name": "Ann"}'
+    note: Returns an error result when the id does not exist.
+
+  echo:
+    returns: 'the given text with the prefix "echo: " in front'
+    kind: text
+    example: "echo: hello"
+
+  legacy_search_docs:
+    returns: 'one line of text; "docs: no results" when nothing matches'
+    kind: text
+    note: Not JSON, so do not parse it.
+
+  # A pattern covers every function that fits it.
+  "filler_tool_*":
+    returns: 'one line of text, the tool''s own name followed by " ok"'
+    kind: text

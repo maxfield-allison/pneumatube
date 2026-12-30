@@ -1,0 +1,109 @@
+# The Python runner (Monty) holds the shared runner secret. It runs with no
+# egress (see networkpolicy.yaml), upstream credentials, service account token or privileges.
+# The settings match deploy/compose/docker-compose.yml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runner-python
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: runner-python
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pneumatube
+      app.kubernetes.io/instance: pneumatube
+      app.kubernetes.io/component: runner-python
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pneumatube
+        app.kubernetes.io/instance: pneumatube
+        app.kubernetes.io/component: runner-python
+        app.kubernetes.io/part-of: pneumatube
+    spec:
+      # For gVisor, install its RuntimeClass on the cluster and uncomment:
+      # runtimeClassName: gvisor
+      automountServiceAccountToken: false # the runner never calls the Kubernetes API
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner-python
+          image: pneumatube-runner-python:dev # placeholder: use your registry and pin by digest
+          imagePullPolicy: IfNotPresent
+          args: ["runner", "--listen", ":7600", "--engines", "python", "--max-concurrent", "4"]
+          env:
+            - name: PNEUMATUBE_RUNNER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: pneumatube-server-token
+                  key: runner-secret
+          ports:
+            - name: runner-python
+              containerPort: 7600
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true # the runner writes only to the /tmp volume below
+            capabilities:
+              drop: ["ALL"]
+          # Each concurrent script runs in its own Monty worker process, limited to the heap size
+          # the request allows (256 MiB by default); the default is 4 at once. Raise
+          # --max-concurrent and the memory limit together.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/pneumatube", "runner", "--probe", "127.0.0.1:7600"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/usr/local/bin/pneumatube", "runner", "--probe", "127.0.0.1:7600"]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # The supervisor's private directory. A memory-backed volume counts against the
+        # container's memory limit. Compose also mounts it noexec, which Kubernetes cannot
+        # express; nothing runs from it.
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: runner-python
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: runner-python
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: runner-python
+  ports:
+    - name: runner-python
+      port: 7600
+      targetPort: runner-python

@@ -1,0 +1,131 @@
+# The dispatcher: serves the search, describe and execute tools over HTTP, holds every upstream
+# credential and is the only pod with network egress. The settings match
+# deploy/compose/docker-compose.yml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispatcher
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pneumatube
+      app.kubernetes.io/instance: pneumatube
+      app.kubernetes.io/component: dispatcher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pneumatube
+        app.kubernetes.io/instance: pneumatube
+        app.kubernetes.io/component: dispatcher
+        app.kubernetes.io/part-of: pneumatube
+    spec:
+      automountServiceAccountToken: false # the dispatcher never calls the Kubernetes API
+      enableServiceLinks: false
+      # The server lets running scripts finish for server.shutdown_grace (15s by default) before
+      # it stops, so the pod needs longer than that.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dispatcher
+          image: pneumatube-dispatcher:dev # placeholder: use your registry and pin by digest
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "--config", "/etc/pneumatube/pneumatube.yaml"]
+          ports:
+            - name: mcp
+              containerPort: 8787
+            - name: metrics
+              containerPort: 9464
+          env:
+            - name: PNEUMATUBE_SERVER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: pneumatube-server-token
+                  key: token
+            - name: PNEUMATUBE_RUNNER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: pneumatube-server-token
+                  key: runner-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          # The MCP endpoint wants a bearer token, so the probes ask the metrics listener, which
+          # needs none. /healthz answers while the process runs; /readyz answers 503 while no
+          # upstream is usable or the server is shutting down, which takes the pod out of the
+          # Service without restarting it. A runner that is away changes neither answer: the
+          # dispatcher keeps running, and `execute` answers "unavailable" until the runner is back.
+          # Set `runners.require_at_start: true` in the ConfigMap to have it exit instead.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pneumatube
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: pneumatube-config
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+---
+# Reachable inside the cluster only. To expose it, put an Ingress or Gateway that terminates TLS
+# in front of it, and allow that controller in networkpolicy.yaml; the bearer token alone does
+# not encrypt anything.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dispatcher
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: dispatcher
+  ports:
+    - name: mcp
+      port: 8787
+      targetPort: mcp

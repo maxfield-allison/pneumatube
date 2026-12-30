@@ -1,0 +1,104 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969
+  GITLEAKS_IMAGE: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Verify modules
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+      - name: Scan source
+        run: |
+          docker run --rm --volume "$PWD:/src:ro" "$GITLEAKS_IMAGE" \
+            detect --source /src --no-git --redact --verbose
+          docker run --rm --volume "$PWD:/src:ro" "$TRIVY_IMAGE" fs \
+            --skip-dirs /src/.git --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed /src
+      - name: Install pinned tools and script engines
+        run: make tools
+      - name: Lint
+        run: make lint lint-python
+      - name: Check Go vulnerabilities
+        run: make security
+      - name: Verify release tag
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(sh scripts/version.sh --source)"
+      - name: Test and build
+        run: make test build
+      - name: Package and check notices
+        run: |
+          make test-scripts check-notices
+          python3 scripts/release.py archives
+
+  containers:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PNEUMATUBE_DOCKER_TESTS: '1'
+      PNEUMATUBE_DOCKER_TEST_SUFFIX: public-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Execute TypeScript and Python through the Compose demo
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          go test -count=1 -run '^TestComposeDemoStackRunsAScriptInEachLanguageAndRefusesAWrongToken$' ./internal/remote/
+      - name: Verify image notices and scan the images
+        run: |
+          evidence=$(mktemp -d)
+          trap 'rm -rf "$evidence"' EXIT
+          check_notices() {
+            local container
+            container=$(docker create "pneumatube-$1:$PNEUMATUBE_DOCKER_TEST_SUFFIX")
+            mkdir "$evidence/$2"
+            docker cp "$container:/usr/share/licenses/$2/." "$evidence/$2/"
+            if [[ "$2" == monty ]]; then
+              docker cp "$container:/usr/share/doc/python3.13-minimal/copyright" "$evidence/python"
+              docker cp "$container:/usr/share/doc/python3.13-venv/copyright" "$evidence/venv"
+              cmp "$evidence/python" "$evidence/venv"
+            fi
+            docker rm "$container"
+            diff -r "licenses/$2" "$evidence/$2"
+          }
+          check_notices runner deno
+          check_notices runner-python monty
+          targets=(dispatcher runner runner-python fake-upstream)
+          if [[ "$(uname -m)" == x86_64 ]]; then
+            docker build --file deploy/cpython/Dockerfile --target runner-cpython \
+              --tag "pneumatube-runner-cpython:$PNEUMATUBE_DOCKER_TEST_SUFFIX" .
+            targets+=(runner-cpython)
+          fi
+          for target in "${targets[@]}"; do
+            docker save "pneumatube-$target:$PNEUMATUBE_DOCKER_TEST_SUFFIX" --output "$evidence/image.tar"
+            docker run --rm --volume "$evidence:/scan" "$TRIVY_IMAGE" \
+              --cache-dir /scan/cache image --input /scan/image.tar \
+              --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
+          done

@@ -1,0 +1,20 @@
+upstream:
+  name: fixture
+  url: http://127.0.0.1:8099/mcp
+stubs: compact
+policy:
+  allow:
+    - proxmox_get_nodes
+    - proxmox_get_vms
+profiles:
+  reviewed:
+    script_library_file: manifest.json
+    # Optional. Use "all" to expose every available script in this library.
+    script_tools: [script_proxmox_inventory]
+    # Optional. Set to true to offer ready tools without search, describe or execute.
+    hide_core_tools: false
+    policy:
+      allow:
+        - proxmox_get_nodes
+        - proxmox_get_vms
+        - script_proxmox_inventory

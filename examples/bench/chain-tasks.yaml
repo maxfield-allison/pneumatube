@@ -1,0 +1,53 @@
+# A task suite for `pneumatube bench` that measures long dependent tool chains. It runs against the
+# bundled fake MCP server started with -chain, whose ten lookups lead from an alert to the person
+# on call:
+#
+#   alert -> service -> deployment -> node -> host -> rack -> site -> region -> rotation -> person
+#
+# Each answer needs the id from the step before it, so a plain tool-calling model makes one round
+# trip per step and carries every result in its conversation. Records hold decoy ids
+# (previous_service_id, previous_node_id, backup_rack_id, next_person_id) that lead down another
+# real path, so following the wrong field gives a wrong answer that not_contains catches.
+#
+#   go run ./cmd/fakemcp -addr 127.0.0.1:8099 -chain
+#   printf 'upstream:\n  name: demo\n  url: http://127.0.0.1:8099/mcp\n' > demo.yaml
+#   pneumatube bench --config demo.yaml --endpoint http://127.0.0.1:8080/v1 --model my-model \
+#     --tasks examples/bench/chain-tasks.yaml --max-rounds 30 --out results.json
+#
+# The run's rounds, repeated_tool_calls and peak_prompt_tokens show where a mode starts to stall.
+# Records are about 100 bytes by default, too small for a conversation to grow much. Start the fake
+# with -chain-pad 4000 to give each record about 4 KB of recent events, as a real API record has.
+tasks:
+  # 3 dependent calls: alert, service, deployment.
+  - id: chain-3
+    prompt: "Alert A-17 fired. Which container image is the alert's service currently deployed with?"
+    tools: [get_alert, get_service, get_deployment]
+    expect:
+      contains: ["checkout:4.2.1"]
+      not_contains: ["search:2.0.3", "billing:1.8.0"]
+
+  # 6 dependent calls: alert, service, deployment, node, host, rack.
+  - id: chain-6
+    prompt: "Alert A-17 fired. Which rack holds the physical host that the alert's service is running on right now? Answer with the rack name only."
+    tools: [get_alert, get_service, get_deployment, get_node, get_host, get_rack]
+    expect:
+      regex: '\bR14\b'
+      not_contains: ["R03", "R22"]
+
+  # 10 dependent calls: the whole chain to the person on call now.
+  - id: chain-10
+    prompt: "Alert A-17 fired. Who is on call right now for the region where the alert's service is running? Give the person's full name."
+    tools: [get_alert, get_service, get_deployment, get_node, get_host, get_rack, get_site, get_region, get_rotation, get_person]
+    expect:
+      contains: ["Mara Quist"]
+      not_contains: ["Theo Brandt", "Ines Okafor"]
+
+  # Three 7-call chains, 21 calls in all, scored per alert.
+  - id: chain-wide
+    prompt: "For alerts A-17, A-18 and A-19, name the site where each alert's service is running now. Answer one line per alert in the form alert=site, for example A-1=Some Site."
+    tools: [get_alert, get_service, get_deployment, get_node, get_host, get_rack, get_site]
+    expect:
+      items:
+        "A-17": Dallas Two
+        "A-18": Chicago One
+        "A-19": Seattle Three

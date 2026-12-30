@@ -1,0 +1,125 @@
+# Network rules for the namespace. They need a CNI that enforces NetworkPolicy; without one the
+# objects are accepted and do nothing, so check that yours does before you rely on them.
+#
+# 1. Deny everything in and out of every pod in the namespace.
+# 2. Let the dispatcher in from its clients, and out to the runners, DNS and the upstream.
+# 3. Let each runner in from the dispatcher only, and give it no egress at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dispatcher
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pneumatube
+      app.kubernetes.io/component: dispatcher
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Placeholder: the pods that may connect to the MCP endpoint. Here, pods of this namespace
+    # labelled as clients; to admit another namespace, use a namespaceSelector instead.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: mcp-client
+      ports:
+        - protocol: TCP
+          port: 8787
+    # Metrics, health and status share a listener without credentials. Set this label on
+    # your monitoring namespace, or change the selector to match your namespace's labels.
+    # Standard NetworkPolicy permits probes from the pod's own node. If your CNI also
+    # applies host policy, allow the kubelet there without opening 9464 to other pods.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              pneumatube.io/monitoring: "true"
+      ports:
+        - protocol: TCP
+          port: 9464
+  egress:
+    # The two runner services.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: pneumatube
+              app.kubernetes.io/component: runner
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: pneumatube
+              app.kubernetes.io/component: runner-python
+      ports:
+        - protocol: TCP
+          port: 7600
+    # Cluster DNS, to look up the runners and the upstream.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Placeholder: the upstream tool server. This admits HTTPS to public addresses and none of the
+    # private ranges; replace it with the address block of your upstream.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runners
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/part-of: pneumatube
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["runner", "runner-python"]
+  policyTypes:
+    - Ingress
+    - Egress
+  # Connections from the dispatcher only. A script's function calls travel back over the
+  # connection the dispatcher opened, so the runners need no egress; an empty list gives none.
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: pneumatube
+              app.kubernetes.io/component: dispatcher
+      ports:
+        - protocol: TCP
+          port: 7600
+  egress: []

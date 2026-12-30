@@ -1,0 +1,25 @@
+# Example: Pneumatube on Kubernetes, as plain manifests tied together by kustomize.
+#
+# The dispatcher holds upstream credentials and has egress. Each runner holds the shared runner
+# secret, has no egress and accepts connections only from the dispatcher.
+# Render it without a cluster:  kubectl kustomize deploy/kubernetes
+# Follow docs/containers.md to create the namespace and Secret before applying this example.
+# The Secret is managed separately so reapplying this kustomization leaves its keys alone.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: pneumatube
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - runner.yaml
+  - runner-python.yaml
+  - dispatcher.yaml
+  - networkpolicy.yaml
+
+# Point the images at your registry, pinned by digest, without editing the Deployments:
+# images:
+#   - name: pneumatube-dispatcher
+#     newName: registry.example.com/pneumatube/pneumatube-dispatcher
+#     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

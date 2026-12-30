@@ -1,0 +1,45 @@
+# One Pneumatube process, two views of the same upstream. Try it against the bundled fake upstream:
+#
+#   make tools                                            # install pinned local engines
+#   export PNEUMATUBE_DENO="$PWD/.tools/deno"
+#   export PNEUMATUBE_PYTHON="$PWD/.tools/monty-venv/bin/python"
+#   MONTY_BIN can point to a separate Monty worker if the interpreter needs one.
+#   make fake                                               # in one terminal
+#   export PNEUMATUBE_SERVER_TOKEN=placeholder-default-token
+#   export PNEUMATUBE_SMALL_TOKEN=placeholder-small-token   # use real, random values anywhere else
+#   pneumatube check --config examples/profiles/pneumatube.yaml
+#   pneumatube inspect --config examples/profiles/pneumatube.yaml --profile small
+#   pneumatube serve --config examples/profiles/pneumatube.yaml
+#
+# The default profile is built from the top-level settings and stays at /mcp. The "small" profile
+# is served at /profiles/small/mcp.
+upstream:
+  name: demo
+  url: http://127.0.0.1:8099/mcp
+
+# Top-level settings define the default profile and shared defaults. Set direct tools,
+# script libraries, script tools, core-tool hiding and result handles on each profile that uses them.
+default_language: typescript
+search_routes: true # include connecting calls in search
+next_step_hints: true # suggest lookups after execute
+hints_file: ../../deploy/hints.example.yaml # relative to this file; both profiles use it
+server:
+  token:
+    env: PNEUMATUBE_SERVER_TOKEN # guards /mcp, and any profile with no token of its own
+policy:
+  allow_writes: [create_item]
+
+profiles:
+  small:
+    default_language: python # a model that writes Python better than TypeScript
+    search_routes: false
+    next_step_hints: false
+    stubs: compact # one line per function from describe
+    policy: # replaces the top-level policy whole: create_item is not allowed here
+      allow: [list_items, get_user, echo]
+    limits:
+      wall_time: 5s
+      max_calls: 10
+      max_concurrent_scripts: 1 # at most one script of this profile at a time
+    token:
+      env: PNEUMATUBE_SMALL_TOKEN # only this token opens /profiles/small/mcp

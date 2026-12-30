@@ -1,0 +1,4 @@
+Monty v1.7.0
+039e5f15344e947965d432d700d12b75e6c64e7b08d55986d4d6c2e8e948f49d  requirements-monty.txt
+8ac48cba73b9bab2342105dfd3039cd1e1a909e95d4ed8bd27151158db8d4f67  Dockerfile monty stage
+PYTHON_BUILD_IMAGE=python:3.13-slim-trixie@sha256:7249d5587b78209a006dc4a3b5340678f84ea729239193aa559962cd8c1fce50

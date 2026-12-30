@@ -1,0 +1,9 @@
+# Settings for the one Python program in this repository, internal/runner/runner.py.
+# `make lint-python` runs the pinned ruff with them.
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# The formatter owns line length; it leaves long strings and comments alone.
+ignore = ["E501"]

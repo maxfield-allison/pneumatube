@@ -1,0 +1,14 @@
+# Allow list: the images are built from the module's sources only.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!requirements-monty.txt
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES
+!licenses/deno/
+!licenses/deno/*
+!licenses/monty/
+!licenses/monty/*

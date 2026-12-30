@@ -1,0 +1,37 @@
+# The dispatcher's configuration. It holds no secret: the inbound token comes from the Secret
+# through an environment variable, and an upstream header would name its own variable or file.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pneumatube-config
+  labels:
+    app.kubernetes.io/name: pneumatube
+    app.kubernetes.io/instance: pneumatube
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/part-of: pneumatube
+data:
+  pneumatube.yaml: |
+    upstream:
+      name: tools
+      # Placeholder: the streamable HTTP endpoint of your tool server. For credentials, add
+      # headers that name an environment variable, then set it from a Secret in dispatcher.yaml.
+      url: https://mcp.example.com/mcp
+    # Each script engine runs in its own Deployment, reached through its Service.
+    runners:
+      deno: runner:7600
+      deno_secret: {env: PNEUMATUBE_RUNNER_SECRET}
+      python: runner-python:7600
+      python_secret: {env: PNEUMATUBE_RUNNER_SECRET}
+    default_language: typescript
+    server:
+      listen: 0.0.0.0:8787
+      token:
+        env: PNEUMATUBE_SERVER_TOKEN
+    # The kubelet's probes and a Prometheus scrape come from outside the pod's loopback, so this
+    # listener is on every interface. It serves /metrics, /healthz, /readyz and /status with no
+    # credential: networkpolicy.yaml decides who may reach it.
+    observability:
+      metrics_listen: 0.0.0.0:9464
+      metrics_allow_remote: true
+    log:
+      format: json

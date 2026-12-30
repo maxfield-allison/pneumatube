@@ -1,0 +1,52 @@
+Monty v1.7.0
+
+Monty source used for this inventory
+https://github.com/pydantic/monty/tree/46a2daa8a6273216bd3969d23576bfcfa998b460
+https://codeload.github.com/pydantic/monty/tar.gz/46a2daa8a6273216bd3969d23576bfcfa998b460
+
+Monty's v1.7.0 release workflow builds the client and runtime wheels directly
+from the tag checkout with Maturin. It builds the source distributions
+separately. Both PyPI source distributions have the same Cargo.lock as the
+tag (SHA-256 0c5117c75e0b1b1b717dd288bb5bcbe57634b9e493d79284f01d5b7138aa4301).
+The release workflow and dependency paths in the wheels support that
+identification. PyPI did not provide provenance attestations for these wheels.
+
+Wheel SHA-256 values (the Linux wheel names are listed with their hashes):
+e625bb7d8c9f76081806d46cb4bd0de05a312d9ff703031887d698c0ab1a51b2  pydantic_monty_client-1.7.0-cp313-cp313-manylinux_2_28_x86_64.whl
+fde7a6c55f9ba00a753713d05789a2e4397685c23fd672d809bec36304472dae  pydantic_monty_client-1.7.0-cp313-cp313-manylinux_2_28_aarch64.whl
+e7636925b62abb56d411ca49c9be243858e2725c70658d8bd8bd87414901024a  pydantic_monty_runtime-1.7.0-py3-none-manylinux_2_28_x86_64.whl
+061c3fc7a3a66726571b467c76aca4b0994b075332d6ce3915e6f79739df3580  pydantic_monty_runtime-1.7.0-py3-none-manylinux_2_28_aarch64.whl
+
+MPL-2.0 source
+The Monty worker includes colored 3.1.1. Its unmodified source and license
+are available at https://static.crates.io/crates/colored/colored-3.1.1.crate
+
+The Rust standard-library report also lists the MPL-2.0 fortanix-sgx-abi 0.6.1
+for the SGX target and the LGPL-2.1-or-later option for r-efi and r-efi-alloc
+for UEFI. Source for those entries is available at
+https://static.crates.io/crates/fortanix-sgx-abi/fortanix-sgx-abi-0.6.1.crate
+https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate
+https://static.crates.io/crates/r-efi/r-efi-6.0.0.crate
+https://static.crates.io/crates/r-efi-alloc/r-efi-alloc-2.1.0.crate
+
+Native and vendored sources
+Rust 1.100.0 standard library (including its compiler builtins):
+https://github.com/rust-lang/rust/tree/0ef1bc386059596dada8fb65b50425aab2ea637a/library
+CPython modules and Monty's changes are under crates/monty/stdlib in the
+Monty source archive. The corresponding upstream CPython source is at
+https://github.com/python/cpython/tree/b703b2c5e704341d61e367b9b940b77ed11dded0/Lib
+Both embedded sets of typeshed data are included with their respective sources:
+https://github.com/pydantic/monty/tree/46a2daa8a6273216bd3969d23576bfcfa998b460/crates/monty-typeshed/vendor/typeshed
+https://static.crates.io/crates/ty_vendored/ty_vendored-0.0.21.crate
+The AWS-LC and Zstandard sources are included in the respective crate archives:
+https://static.crates.io/crates/aws-lc-sys/aws-lc-sys-0.45.0.crate
+https://static.crates.io/crates/zstd-sys/zstd-sys-2.1.3%2Bzstd.1.5.7.crate
+Zstandard offers GPL-2.0-only as an alternative to its BSD terms.
+https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-1.0.0.crate
+
+Debian source for the shared libraries used by the wheels
+The pinned Debian glibc 2.41-12+deb13u6 (LGPL and other terms) and GCC
+14.2.0-19 (including GPL with GCC Runtime Library Exception terms for libgcc)
+source packages are available at:
+https://snapshot.debian.org/package/glibc/2.41-12%2Bdeb13u6/
+https://snapshot.debian.org/package/gcc-14/14.2.0-19/
