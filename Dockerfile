@@ -111,7 +111,6 @@ COPY --from=build /out/pneumatube /usr/local/bin/pneumatube
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES /usr/share/doc/pneumatube/
 USER 65532:65532
 EXPOSE 8787
-HEALTHCHECK NONE
 ENTRYPOINT ["/usr/local/bin/pneumatube"]
 
 # -----------------------------------------------------------------------------
@@ -173,6 +172,7 @@ CMD ["runner", "--listen", ":7600", "--engines", "python"]
 # Stage 7: the fake upstream, for the compose example's demo profile
 # Invented data and no credentials. It has no health check because the image has no shell and
 # the program has no probe command; the dispatcher's own check shows whether it answers.
+# Leave HEALTHCHECK out: with `HEALTHCHECK NONE`, `up --wait` fails on older Compose versions.
 # -----------------------------------------------------------------------------
 FROM ${DISPATCHER_BASE_IMAGE} AS fake-upstream
 ARG VERSION=1.0.0
@@ -183,6 +183,5 @@ COPY --from=build /out/fakemcp /usr/local/bin/fakemcp
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES /usr/share/doc/pneumatube/
 USER 65532:65532
 EXPOSE 8099
-HEALTHCHECK NONE
 ENTRYPOINT ["/usr/local/bin/fakemcp"]
 CMD ["-addr", ":8099"]
