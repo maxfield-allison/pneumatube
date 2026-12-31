@@ -53,7 +53,7 @@ files together in your download directory.
 
 - `SHA256SUMS` and `SHA256SUMS.sigstore.json` from the release attachments.
 - `release.pub` from the source repository. Select the matching release tag (for example,
-  `v1.0.0`) and save the raw `docs/release.pub` as `release.pub`.
+  `v1.0.1`) and save the raw `docs/release.pub` as `release.pub`.
 
 From the same release attachments, download the `.oci.tar` files for `dispatcher`, `runner`,
 `runner-python` and `fake-upstream` for your architecture into that directory. The
@@ -66,7 +66,7 @@ Set `version` to the release version without the leading `v` and `arch` to `amd6
 This command verifies all four archives before it loads and tags the images.
 
 ```sh
-version=1.0.0
+version=1.0.1
 arch=amd64
 verify_release_files "pneumatube-dispatcher-linux-$arch.oci.tar" \
   "pneumatube-runner-linux-$arch.oci.tar" \
@@ -85,10 +85,10 @@ Compose files and demo client. Change to the extracted directory.
 
 Copy the second command from the [quick start](../README.md#quick-start). Keep the
 `.env` setup through `fi)` and the `&&` that follows it. Replace the following `docker compose`
-line with the command below. Use the version you used to tag the images in place of `1.0.0`.
+line with the command below. Use the version you used to tag the images in place of `1.0.1`.
 
 ```bash
-PNEUMATUBE_TAG=1.0.0 docker compose -f deploy/compose/docker-compose.yml \
+PNEUMATUBE_TAG=1.0.1 docker compose -f deploy/compose/docker-compose.yml \
   --profile demo up --no-build --detach --wait
 ```
 
@@ -151,7 +151,7 @@ version you loaded, without the leading `v`. Use the version each time you start
 so Compose selects those images from any terminal.
 
 ```bash
-PNEUMATUBE_TAG=1.0.0 docker compose -f deploy/compose/docker-compose.yml \
+PNEUMATUBE_TAG=1.0.1 docker compose -f deploy/compose/docker-compose.yml \
   --profile demo up --no-build --detach --wait
 ```
 

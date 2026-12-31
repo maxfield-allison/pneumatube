@@ -432,8 +432,8 @@ func (p *profile) runScript(ctx context.Context, in executeInput) (reply Execute
 	otherWarnings := 0
 	if res.OK && !run.private {
 		reply.Warnings, placeholders = placeholderWarnings(lang, res.Value)
-		if hasUnsafeInteger(lang, res.Value) {
-			reply.Warnings = append(reply.Warnings, unsafeIntegerWarning)
+		if warning := unsafeIntegerWarning(lang, res.Value); warning != "" {
+			reply.Warnings = append(reply.Warnings, warning)
 			otherWarnings++
 		}
 		if in.Script == nil {
@@ -657,7 +657,7 @@ func buildReply(res runner.Result, calls *callTracker, run repairRun) (ExecuteRe
 		reply.Logs = []string{}
 	}
 	rows := make([]callRow, 0, len(res.Calls))
-	run.calls, run.textResults = res.Calls, map[string]bool{}
+	run.calls, run.omittedCalls, run.textResults = res.Calls, res.OmittedCalls, map[string]bool{}
 	for _, c := range res.Calls {
 		row := callRow{summary: c}
 		// A call the runner refused never reached the handler: it has no sequence number and no origin.

@@ -36,7 +36,7 @@ Use [audit](audit.md) to see which result values match what the calls returned a
 placeholder text such as `undefined`. With `samples.dir` set, `serve` keeps a recording of some
 successful read-only scripts, and `pneumatube audit --samples <dir>` audits them all.
 
-## Large whole numbers in TypeScript and JavaScript
+## Large whole numbers
 
 JavaScript `Number` represents whole numbers exactly throughout the safe integer range from
 `-9007199254740991` to `9007199254740991`. Outside that range, different integers can become the
@@ -48,7 +48,11 @@ contains the number the script returned. Intermediate values can round during JS
 arithmetic and affect later comparisons or lookups without leaving an unsafe integer in the
 result. A reply containing only a result handle skips this check.
 
-For IDs that can exceed the safe range, have the source supply them as JSON strings and keep
+Python keeps every digit of an integer, and its reply holds the exact number. The reply still warns
+when a returned integer falls outside the range, because a client written in JavaScript may round
+the number when it reads the reply. Return such a number as a string, as in `str(record_id)`.
+
+In TypeScript and JavaScript, for IDs that can exceed the safe range, have the source supply them as JSON strings and keep
 them as strings in the script and its tool arguments. Calling `String()` after parsing an ID as
 a number preserves the rounded value.
 

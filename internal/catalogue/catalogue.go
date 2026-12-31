@@ -91,7 +91,7 @@ func Build(upstreamName string, tools []upstream.Tool) *Catalogue {
 	// definition, as the upstream client does before building the catalogue.
 	sorted = slices.CompactFunc(sorted, func(a, b upstream.Tool) bool { return a.Name == b.Name })
 
-	taken := nameSet{}
+	taken := newNameSet(len(sorted))
 	names := make([]string, len(sorted))
 	reasons := make([][]string, len(sorted))
 	// Tools whose name is already a valid function name claim it first, so that adding another
@@ -114,7 +114,7 @@ func Build(upstreamName string, tools []upstream.Tool) *Catalogue {
 	}
 
 	c := &Catalogue{byName: map[string]int{}}
-	typeNames := nameSet{}
+	typeNames := newNameSet(len(sorted))
 	for i, t := range sorted {
 		f := newFunction(upstreamName, t, names[i])
 		f.TypeName = typeNames.claim(pascalCase(f.Name), "", 1<<30)
@@ -307,10 +307,10 @@ func (c *Catalogue) WithDiscoverable(tools []upstream.Tool) *Catalogue {
 		adjustments: c.adjustments,
 		byName:      make(map[string]int, len(c.functions)+len(tools)),
 	}
-	typeNames := make(nameSet, len(c.functions)+len(tools))
+	typeNames := newNameSet(len(c.functions) + len(tools))
 	names := make(map[string]bool, len(tools))
 	for _, f := range c.functions {
-		typeNames[f.TypeName] = 1
+		typeNames.taken[f.TypeName] = 1
 	}
 	for _, tool := range tools {
 		if _, exists := c.Lookup(tool.Name); exists || names[tool.Name] {

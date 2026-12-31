@@ -1,7 +1,7 @@
 package catalogue
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/maxfield-allison/pneumatube/internal/runner"
@@ -103,28 +103,56 @@ func truncateName(name string, maxLen int) string {
 	return strings.TrimRight(name[:maxLen], "_")
 }
 
-// nameSet holds the names given out so far. The value is the last suffix number tried for that
-// name as a base, so tools that share a base do not retry the suffixes already taken. Every claim
-// on one set uses the same separator and length limit.
-type nameSet map[string]int
+// nameSet holds the names given out so far. Every claim on one set uses the same separator and
+// length limit.
+type nameSet struct {
+	// taken maps each name to the last suffix number tried for it as a base, so tools that share
+	// a base do not retry the suffixes already taken.
+	taken map[string]int
+	// walked holds, for each numbering, the last number tried in it. Different long bases can be
+	// cut to one stem and so share a numbering, and a range walked for one is taken for all.
+	walked map[numbering]int
+	// probes counts the suffixed names looked up, which is the cost of resolving collisions.
+	probes int
+}
+
+// numbering is the run of suffixed names that have one stem, separator included, and one suffix
+// length.
+type numbering struct {
+	stem      string
+	suffixLen int
+}
+
+func newNameSet(size int) *nameSet {
+	return &nameSet{taken: make(map[string]int, size), walked: map[numbering]int{}}
+}
 
 // claim returns base when it is free, otherwise base_2, base_3 and so on, and marks the result
 // taken. The suffix always fits within maxLen bytes.
-func (s nameSet) claim(base, sep string, maxLen int) string {
-	last, used := s[base]
+func (s *nameSet) claim(base, sep string, maxLen int) string {
+	last, used := s.taken[base]
 	if !used {
-		s[base] = 1
+		s.taken[base] = 1
 		return base
 	}
 	candidate := base
 	for used {
 		last++
-		suffix := fmt.Sprintf("%s%d", sep, last)
-		candidate = truncateName(base, maxLen-len(suffix)) + suffix
-		_, used = s[candidate]
+		number := strconv.Itoa(last)
+		suffixLen := len(sep) + len(number)
+		run := numbering{stem: truncateName(base, maxLen-suffixLen) + sep, suffixLen: suffixLen}
+		// Every number of this run up to done is taken: go on after it.
+		if done := s.walked[run]; done >= last {
+			last = done
+			continue
+		}
+		s.walked[run] = last
+		candidate = run.stem + number
+		s.probes++
+		_, used = s.taken[candidate]
 	}
-	s[base] = last
-	s[candidate] = 1
+	s.taken[base] = last
+	s.taken[candidate] = 1
 	return candidate
 }
 

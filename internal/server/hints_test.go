@@ -342,3 +342,23 @@ func TestExplainErrorKeepsOneCutMarkerAtTheServerByteLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorIsNotAttributedToAFunctionWhenCallsWereLeftOut(t *testing.T) {
+	// The script caught this failure of get_record. A later call to another function, past the
+	// end of the summary, failed with the same text and was not caught.
+	visible := catalogue.Build("fake", []upstream.Tool{{Name: "get_record"}, {Name: "list_records"}})
+	res := runner.Result{
+		Error: &runner.ErrorInfo{Type: "Error", Message: "unavailable"},
+		Calls: []runner.CallSummary{{
+			Name: "get_record", Seq: 1, Outcome: runner.OutcomeError, Error: "unavailable",
+			Info: guidance.Info{Kind: guidance.KindToolError, Retry: guidance.RetryNo},
+		}},
+		OmittedCalls: 1,
+	}
+
+	reply, _ := buildReply(res, newCallTracker(false, nil), repairRun{language: catalogue.TypeScript, visible: visible, limits: testLimits})
+
+	if got := reply.Error; got.Function != "" || got.Stub != "" || got.Kind != "" {
+		t.Errorf("function = %q, kind = %q, stub = %q, want no attribution", got.Function, got.Kind, got.Stub)
+	}
+}

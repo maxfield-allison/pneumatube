@@ -41,8 +41,12 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	stdout = terminal.Writer{Destination: stdout}
-	stderr = terminal.Writer{Destination: stderr}
+	out := &terminal.Writer{Destination: stdout}
+	defer out.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+	stdout = out
+	diagnostics := &terminal.Writer{Destination: stderr}
+	defer diagnostics.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+	stderr = diagnostics
 	if len(args) == 0 {
 		fmt.Fprintln(stderr, "usage: clientbench run|table|cache ...")
 		return exitUsage

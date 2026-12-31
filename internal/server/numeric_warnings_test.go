@@ -29,3 +29,21 @@ func TestExecuteWarnsWhenJSONParseRoundsAnInteger(t *testing.T) {
 		})
 	}
 }
+
+func TestExecuteWarnsWhenAReaderMayRoundAPythonInteger(t *testing.T) {
+	h := start(t, setup{withPython: true})
+	session := h.connect(t, "")
+
+	result := call(t, session, "execute", map[string]any{"language": "python", "code": `[9007199254740993, str(9007199254740993)]`})
+
+	var got reply
+	if err := json.Unmarshal([]byte(text(t, result)), &got); err != nil {
+		t.Fatalf("decode execute reply: %v", err)
+	}
+	if !got.OK || string(got.Result) != `[9007199254740993,"9007199254740993"]` {
+		t.Fatalf("reply = %+v, want the exact integer", got)
+	}
+	if len(got.Warnings) != 1 || !strings.Contains(got.Warnings[0], "may round it when it reads the reply") {
+		t.Errorf("warnings = %q, want one warning about the reader", got.Warnings)
+	}
+}

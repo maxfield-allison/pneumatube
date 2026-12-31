@@ -22,6 +22,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/maxfield-allison/pneumatube/cmd/internal/terminal"
+	"github.com/maxfield-allison/pneumatube/internal/upstream"
 )
 
 const callTimeout = 2 * time.Minute
@@ -45,8 +46,12 @@ func (b bearerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	stdout = terminal.Writer{Destination: stdout}
-	stderr = terminal.Writer{Destination: stderr}
+	out := &terminal.Writer{Destination: stdout}
+	defer out.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+	stdout = out
+	diagnostics := &terminal.Writer{Destination: stderr}
+	defer diagnostics.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+	stderr = diagnostics
 	fs := flag.NewFlagSet("mcpcall", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	url := fs.String("url", "", "MCP endpoint, for example http://127.0.0.1:8787/mcp (required)")
@@ -85,25 +90,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 }
 
 func listTools(ctx context.Context, session *mcp.ClientSession, stdout, stderr io.Writer) int {
-	tools := make([]*mcp.Tool, 0)
-	seen := map[string]bool{}
-	var cursor string
-	for {
-		page, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
-		if err != nil {
-			reportError(stderr, "listing tools", err)
-			return 1
-		}
-		tools = append(tools, page.Tools...)
-		cursor = page.NextCursor
-		if cursor == "" {
-			break
-		}
-		if seen[cursor] {
-			fmt.Fprintln(stderr, "mcpcall: listing tools: the server repeated a page cursor")
-			return 1
-		}
-		seen[cursor] = true
+	tools, err := readTools(ctx, session)
+	if err != nil {
+		reportError(stderr, "listing tools", err)
+		return 1
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
@@ -112,6 +102,33 @@ func listTools(ctx context.Context, session *mcp.ClientSession, stdout, stderr i
 		return 1
 	}
 	return 0
+}
+
+// readTools follows the pages of the tool list within the limits the dispatcher puts on an
+// upstream server. A list over a limit is an error, never a shortened list.
+func readTools(ctx context.Context, session *mcp.ClientSession) ([]*mcp.Tool, error) {
+	tools := make([]*mcp.Tool, 0)
+	seen := map[string]bool{}
+	var cursor string
+	for range upstream.MaxPages {
+		page, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
+		if err != nil {
+			return nil, err
+		}
+		if len(tools)+len(page.Tools) > upstream.MaxTools {
+			return nil, fmt.Errorf("the server listed more than %d tools", upstream.MaxTools)
+		}
+		tools = append(tools, page.Tools...)
+		cursor = page.NextCursor
+		if cursor == "" {
+			return tools, nil
+		}
+		if seen[cursor] {
+			return nil, errors.New("the server repeated a page cursor")
+		}
+		seen[cursor] = true
+	}
+	return nil, fmt.Errorf("the server listed more than %d pages", upstream.MaxPages)
 }
 
 func callTool(ctx context.Context, session *mcp.ClientSession, rest []string, stdout, stderr io.Writer) int {

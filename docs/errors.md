@@ -78,7 +78,8 @@ no exact matches, it looks for calls whose full error text appears within the me
 can match rethrown or wrapped errors. The server uses the latest call if all matches at that
 priority agree on the function, full error text, and details that affect repair advice.
 When matches disagree or none are found, the server uses the script error type for retry
-guidance. The rule uses the text that reaches the server, which a script can also reproduce
+guidance. It does the same when the run made more calls than the reply lists, because a call left
+out may be the one that failed. The rule uses the text that reaches the server, which a script can also reproduce
 on its own.
 The two cases that read the script, a text result used as an object and a call without `await`,
 look at the failing line and at the assignments before it (`const r = await echo(...)`), and they

@@ -112,7 +112,8 @@ spec:
     - Ingress
     - Egress
   # Connections from the dispatcher only. A script's function calls travel back over the
-  # connection the dispatcher opened, so the runners need no egress; an empty list gives none.
+  # connection the dispatcher opened, so the runners need no egress. Egress is listed in
+  # policyTypes and there is no egress rule, which allows none.
   ingress:
     - from:
         - podSelector:
@@ -122,4 +123,3 @@ spec:
       ports:
         - protocol: TCP
           port: 7600
-  egress: []

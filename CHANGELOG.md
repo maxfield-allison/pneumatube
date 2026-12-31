@@ -7,6 +7,21 @@ The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- towncrier release notes start -->
 
+## [1.0.1]
+
+### Fixed
+
+- Command output now escapes text-direction controls, line and paragraph
+  separators, and invalid UTF-8.
+- Loading a tool list stays fast when many long tool names collide.
+- An error is no longer matched to a listed call when the run made more calls than
+  the reply lists, because the failing call may be one of those left out.
+- An `execute` reply warns when an inline Python result contains an integer
+  outside JavaScript's safe range. The reply is exact, but a JavaScript client may round it.
+- The `mcpcall` development client stops at 100 pages or 5,000 tools.
+- The Kubernetes runner network policy leaves out an empty rule list that made
+  `kubectl apply` report a change each time. It still blocks all egress.
+
 ## [1.0.0]
 
 ### Tool discovery and scripts

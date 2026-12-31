@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -39,7 +41,30 @@ func TestRunRefusesRedirect(t *testing.T) {
 func TestRunListsToolsOnlyAfterAllPagesSucceed(t *testing.T) {
 	type page struct {
 		tool, next string
+		more       []string
 	}
+	// numbered builds a list of count pages that ends after the last one.
+	numbered := func(count int) map[string]page {
+		pages := map[string]page{}
+		cursor := ""
+		for i := 1; i < count; i++ {
+			next := strconv.Itoa(i)
+			pages[cursor] = page{next: next}
+			cursor = next
+		}
+		pages[cursor] = page{tool: "last"}
+		return pages
+	}
+	// many builds two pages that together list count tools.
+	many := func(count int) (map[string]page, []string) {
+		names := make([]string, count)
+		for i := range names {
+			names[i] = fmt.Sprintf("tool_%05d", i)
+		}
+		return map[string]page{"": {tool: names[0], next: "rest"}, "rest": {more: names[1:]}}, names
+	}
+	atToolLimit, atToolLimitNames := many(5000)
+	overToolLimit, _ := many(5001)
 	tests := []struct {
 		name    string
 		pages   map[string]page
@@ -70,6 +95,10 @@ func TestRunListsToolsOnlyAfterAllPagesSucceed(t *testing.T) {
 			},
 			wantErr: "the server repeated a page cursor",
 		},
+		{name: "as many pages as allowed", pages: numbered(100), want: []string{"last"}},
+		{name: "one page too many", pages: numbered(101), wantErr: "the server listed more than 100 pages"},
+		{name: "as many tools as allowed", pages: atToolLimit, want: atToolLimitNames},
+		{name: "one tool too many", pages: overToolLimit, wantErr: "the server listed more than 5000 tools"},
 		{
 			name:    "later request fails",
 			pages:   map[string]page{"": {tool: "first", next: "missing"}},
@@ -92,8 +121,10 @@ func TestRunListsToolsOnlyAfterAllPagesSucceed(t *testing.T) {
 						return nil, errors.New("fixture could not read the page")
 					}
 					result := &mcp.ListToolsResult{NextCursor: page.next, Tools: []*mcp.Tool{}}
-					if page.tool != "" {
-						result.Tools = append(result.Tools, &mcp.Tool{Name: page.tool, InputSchema: map[string]any{"type": "object"}})
+					for _, name := range append([]string{page.tool}, page.more...) {
+						if name != "" {
+							result.Tools = append(result.Tools, &mcp.Tool{Name: name, InputSchema: map[string]any{"type": "object"}})
+						}
 					}
 					return result, nil
 				}

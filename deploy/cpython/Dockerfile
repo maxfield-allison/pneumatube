@@ -4,7 +4,7 @@ ARG PYTHON_BASE=gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e
 FROM ${PYTHON_BASE} AS python-base
 FROM python-base AS runner-cpython
 # Keep the default equal to internal/version/version.go.
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 LABEL org.opencontainers.image.title="pneumatube-cpython-guest" \
       org.opencontainers.image.description="Full CPython guest; requires external gVisor isolation and a validating adapter" \
       org.opencontainers.image.version="${VERSION}"

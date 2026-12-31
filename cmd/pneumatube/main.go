@@ -56,10 +56,14 @@ func main() {
 
 // run executes one command and returns the process exit code.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	stderr = terminal.Writer{Destination: stderr}
+	diagnostics := &terminal.Writer{Destination: stderr}
+	defer diagnostics.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+	stderr = diagnostics
 	if len(args) > 0 {
 		if args[0] != "serve" {
-			stdout = terminal.Writer{Destination: stdout}
+			out := &terminal.Writer{Destination: stdout}
+			defer out.Flush() //nolint:errcheck // the command is ending; nothing can act on a write error
+			stdout = out
 		}
 		switch args[0] {
 		case "version":

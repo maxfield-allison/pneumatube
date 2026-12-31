@@ -36,6 +36,8 @@ type repairRun struct {
 	// limits are the script limits with defaults applied.
 	limits runner.Limits
 	calls  []runner.CallSummary
+	// omittedCalls is how many calls the runner left out of calls.
+	omittedCalls int
 	// textResults holds the functions with a call that returned a JSON string.
 	textResults    map[string]bool
 	writeAttempted bool
@@ -48,7 +50,9 @@ func explainError(e *runner.ErrorInfo, run repairRun) *ErrorInfo {
 	facts := repairFacts{Language: run.language, Type: e.Type, Message: e.Message, Limits: run.limits, WriteAttempted: run.writeAttempted}
 
 	localRefusal := false
-	if call, ok := failedCall(run.calls, e.Message); ok {
+	// A call left out of the summary may be the one that failed with this text, so a match among
+	// the listed calls does not show which function the error came from.
+	if call, ok := failedCall(run.calls, e.Message); ok && run.omittedCalls == 0 {
 		localRefusal = call.Seq > 0 && call.Outcome == runner.OutcomeRefused
 		facts.Function, facts.CallOutcome, facts.CallError = call.Name, call.Outcome, call.Error
 		adoptCallGuidance(out, call)

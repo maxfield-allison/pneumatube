@@ -38,7 +38,7 @@ ARG DISPATCHER_BASE_IMAGE=gcr.io/distroless/static-debian13:nonroot@sha256:8ce6d
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS build
 ARG TARGETOS
 ARG TARGETARCH
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 WORKDIR /src
 COPY go.mod go.sum* ./
 RUN go mod download
@@ -103,7 +103,7 @@ RUN set -eu; \
 # the compose example checks the dispatcher with `pneumatube check` against its own configuration.
 # -----------------------------------------------------------------------------
 FROM ${DISPATCHER_BASE_IMAGE} AS dispatcher
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 LABEL org.opencontainers.image.title="pneumatube-dispatcher" \
       org.opencontainers.image.description="Pneumatube dispatcher: serves tools to models and runs scripts through a runner" \
       org.opencontainers.image.version="${VERSION}"
@@ -119,7 +119,7 @@ ENTRYPOINT ["/usr/local/bin/pneumatube"]
 # cache), so the root filesystem can be read-only with a tmpfs on /tmp.
 # -----------------------------------------------------------------------------
 FROM ${RUNNER_BASE_IMAGE} AS runner
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 LABEL org.opencontainers.image.title="pneumatube-runner" \
       org.opencontainers.image.description="Pneumatube runner: runs model-written scripts in a Deno sandbox, no network or credentials" \
       org.opencontainers.image.version="${VERSION}"
@@ -146,7 +146,7 @@ CMD ["runner", "--listen", ":7600", "--engines", "deno"]
 # -----------------------------------------------------------------------------
 FROM ${PYTHON_RUNNER_BASE_IMAGE} AS python-base
 FROM python-base AS runner-python
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 LABEL org.opencontainers.image.title="pneumatube-runner-python" \
       org.opencontainers.image.description="Pneumatube Python runner: runs model-written scripts in a Monty sandbox, no network or credentials" \
       org.opencontainers.image.version="${VERSION}"
@@ -175,7 +175,7 @@ CMD ["runner", "--listen", ":7600", "--engines", "python"]
 # Leave HEALTHCHECK out: with `HEALTHCHECK NONE`, `up --wait` fails on older Compose versions.
 # -----------------------------------------------------------------------------
 FROM ${DISPATCHER_BASE_IMAGE} AS fake-upstream
-ARG VERSION=1.0.0
+ARG VERSION=1.0.1
 LABEL org.opencontainers.image.title="pneumatube-fake-upstream" \
       org.opencontainers.image.description="A fake MCP server with invented data, for trying Pneumatube without a real tool server" \
       org.opencontainers.image.version="${VERSION}"

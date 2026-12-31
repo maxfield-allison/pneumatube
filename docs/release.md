@@ -15,7 +15,7 @@ below.
 
 Download `SHA256SUMS`, `SHA256SUMS.sigstore.json` and the files you want to use from
 the same release page into one directory. In the source repository, select that release's
-tag (for example, `v1.0.0`) and save the raw `docs/release.pub` as `release.pub` in the
+tag (for example, `v1.0.1`) and save the raw `docs/release.pub` as `release.pub` in the
 same directory.
 
 Open a terminal in that directory. With
@@ -78,7 +78,7 @@ Download and verify the archive for your system. The filenames end in `linux-amd
 Set `archive` to the name of the file you downloaded.
 
 ```sh
-archive=pneumatube-1.0.0-linux-amd64.tar.gz
+archive=pneumatube-1.0.1-linux-amd64.tar.gz
 verify_release_files "$archive" &&
   mkdir pneumatube &&
   tar -xzf "$archive" -C pneumatube &&
