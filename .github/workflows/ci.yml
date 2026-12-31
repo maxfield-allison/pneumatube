@@ -98,7 +98,8 @@ jobs:
           fi
           for target in "${targets[@]}"; do
             docker save "pneumatube-$target:$PNEUMATUBE_DOCKER_TEST_SUFFIX" --output "$evidence/image.tar"
-            docker run --rm --volume "$evidence:/scan" "$TRIVY_IMAGE" \
+            # Run as this user, so the cleanup above can delete the cache Trivy writes.
+            docker run --rm --user "$(id -u):$(id -g)" --volume "$evidence:/scan" "$TRIVY_IMAGE" \
               --cache-dir /scan/cache image --input /scan/image.tar \
               --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed
           done
